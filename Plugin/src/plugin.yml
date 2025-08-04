@@ -1,0 +1,12 @@
+name: DecaDB
+version: 1.0
+main: com.decacagle.DecaDB
+api-version: 1.21
+description: Turn your Minecraft server into a full-stack web server with ultimate block-based storage
+author: Noah Cagle
+
+commands:
+  mcdb:
+    description: MCDB storage system commands
+    usage: /<command> [test|massive-test|migrate|upgrade-to-base128|demo]
+    permission: mcdb.admin

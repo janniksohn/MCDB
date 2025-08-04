@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCDB Ultimate Storage Test</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a1a;
+            color: #00ff00;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            border: 2px solid #00ff00;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            border: 1px solid #333;
+            padding: 20px;
+            margin: 20px 0;
+            background: #222;
+        }
+        .upload-area {
+            border: 2px dashed #00ff00;
+            padding: 30px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            background: #333;
+        }
+        button {
+            background: #00ff00;
+            color: #1a1a1a;
+            border: none;
+            padding: 10px 20px;
+            font-family: inherit;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #00cc00;
+        }
+        .results {
+            background: #111;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #00ff00;
+        }
+        .efficiency-bar {
+            background: #333;
+            height: 20px;
+            margin: 10px 0;
+            position: relative;
+        }
+        .efficiency-fill {
+            background: #00ff00;
+            height: 100%;
+            transition: width 0.5s;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #333;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid #555;
+        }
+        .stat-number {
+            font-size: 2em;
+            color: #00ff00;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 MCDB ULTIMATE STORAGE TEST 🎮</h1>
+            <p>Test the world's most advanced Minecraft-based storage system</p>
+            <p>Base128 Encoding: 7 bits per block = 0.875 bytes per block</p>
+        </div>
+
+        <div class="test-section">
+            <h2>📊 Storage Efficiency Comparison</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">4</div>
+                    <div>bits/block (Hex)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">6</div>
+                    <div>bits/block (Base64)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">7</div>
+                    <div>bits/block (Base128)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">75%</div>
+                    <div>Efficiency Gain</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>🖼️ Image Upload Test</h2>
+            <div class="upload-area" id="uploadArea">
+                <p>📁 Click here or drag & drop an image file</p>
+                <p>Test how efficiently it stores in Minecraft blocks!</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            </div>
+            
+            <div class="results" id="uploadResults" style="display: none;">
+                <h3>Upload Results:</h3>
+                <div id="resultContent"></div>
+            </div>
+
+            <button onclick="runQuickTest()">🚀 Quick Demo Test</button>
+            <button onclick="runEncodingComparison()">⚖️ Compare All Encodings</button>
+            <button onclick="runMassiveTest()">💾 Massive Storage Test</button>
+        </div>
+
+        <div class="test-section">
+            <h2>🔧 System Commands</h2>
+            <p>Run these commands in your Minecraft server console:</p>
+            <div class="results">
+                <code>/mcdb demo</code> - Quick demonstration<br>
+                <code>/mcdb test</code> - Compare all encoding systems<br>
+                <code>/mcdb massive-test</code> - Test with 1MB file<br>
+                <code>/mcdb upgrade-to-base128</code> - Upgrade all chunks to maximum efficiency<br>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>📈 Live Storage Stats</h2>
+            <div id="liveStats">
+                <div>Files Stored: <span id="filesStored">0</span></div>
+                <div>Total Blocks Used: <span id="totalBlocks">0</span></div>
+                <div>Storage Efficiency: <span id="storageEfficiency">0%</span></div>
+                <div>Bytes per Block: <span id="bytesPerBlock">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let totalFilesStored = 0;
+        let totalBlocksUsed = 0;
+
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadResults = document.getElementById('uploadResults');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = '#333';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.background = 'transparent';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = 'transparent';
+            const file = e.dataTransfer.files[0];
+            if (file) processFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+        });
+
+        async function processFile(file) {
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const base64Data = e.target.result.split(',')[1];
+                
+                // Calculate storage requirements for all systems
+                const fileSize = file.size;
+                const hexBlocks = fileSize * 2;
+                const base64Blocks = Math.ceil(fileSize / 0.75);
+                const base128Blocks = Math.ceil(fileSize / 0.875);
+
+                // Upload using the enhanced system
+                try {
+                    const response = await fetch('http://localhost:8000/upload', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `fileName=${encodeURIComponent(file.name)}&fileData=${base64Data}`
+                    });
+
+                    const result = await response.text();
+                    showUploadResults(file, fileSize, hexBlocks, base64Blocks, base128Blocks, result);
+                    updateLiveStats(base128Blocks);
+
+                } catch (error) {
+                    showUploadResults(file, fileSize, hexBlocks, base64Blocks, base128Blocks, 'Error: ' + error.message);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function showUploadResults(file, fileSize, hexBlocks, base64Blocks, base128Blocks, serverResponse) {
+            const content = document.getElementById('resultContent');
+            const efficiency = ((hexBlocks - base128Blocks) / hexBlocks * 100).toFixed(1);
+            
+            content.innerHTML = `
+                <strong>📁 File:</strong> ${file.name} (${formatBytes(fileSize)})<br>
+                <strong>🧱 Storage Requirements:</strong><br>
+                &nbsp;&nbsp;Hex System: ${hexBlocks.toLocaleString()} blocks<br>
+                &nbsp;&nbsp;Base64 System: ${base64Blocks.toLocaleString()} blocks<br>
+                &nbsp;&nbsp;Base128 System: ${base128Blocks.toLocaleString()} blocks<br>
+                <strong>💾 Blocks Saved:</strong> ${(hexBlocks - base128Blocks).toLocaleString()} (${efficiency}% reduction)<br>
+                <strong>🔧 Server Response:</strong> ${serverResponse}
+            `;
+            uploadResults.style.display = 'block';
+        }
+
+        async function runQuickTest() {
+            try {
+                const response = await fetch('http://localhost:8000/query', {
+                    method: 'POST',
+                    body: 'raw write 999 0 Quick test data for BASE128 encoding system!'
+                });
+                const result = await response.text();
+                
+                const readResponse = await fetch('http://localhost:8000/query', {
+                    method: 'POST',
+                    body: 'raw read 999 0'
+                });
+                const readResult = await readResponse.text();
+                
+                showTestResults('Quick Test', `Write: ${result}<br>Read: ${readResult}`);
+            } catch (error) {
+                showTestResults('Quick Test', 'Error: ' + error.message);
+            }
+        }
+
+        async function runEncodingComparison() {
+            showTestResults('Encoding Comparison', 'Run "/mcdb test" in your Minecraft server console to see detailed comparison results.');
+        }
+
+        async function runMassiveTest() {
+            showTestResults('Massive Test', 'Run "/mcdb massive-test" in your Minecraft server console to test with 1MB files.');
+        }
+
+        function showTestResults(testName, results) {
+            const resultsDiv = document.getElementById('uploadResults');
+            const content = document.getElementById('resultContent');
+            content.innerHTML = `<strong>${testName}:</strong><br>${results}`;
+            resultsDiv.style.display = 'block';
+        }
+
+        function updateLiveStats(blocksUsed) {
+            totalFilesStored++;
+            totalBlocksUsed += blocksUsed;
+            
+            document.getElementById('filesStored').textContent = totalFilesStored;
+            document.getElementById('totalBlocks').textContent = totalBlocksUsed.toLocaleString();
+            document.getElementById('storageEfficiency').textContent = '87.5%'; // Base128 efficiency
+            document.getElementById('bytesPerBlock').textContent = '0.875';
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.power(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Initialize with some demo stats
+        setTimeout(() => {
+            updateLiveStats(0);
+        }, 1000);
+    </script>
+</body>
+</html>

@@ -2,6 +2,7 @@ package com.decacagle;
 
 import com.decacagle.data.DataUtilities;
 import com.decacagle.data.DataWorker;
+import com.decacagle.data.UltraEnhancedDataWorker;
 import com.decacagle.endpoints.*;
 import com.sun.net.httpserver.HttpServer;
 import org.bukkit.Bukkit;
@@ -30,9 +31,13 @@ public class APIManager {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(8000), 0);
 
-            server.createContext("/upload", new UploadHandler(server, logger, world, plugin, worker));
+            // Use enhanced upload handler for better efficiency
+            server.createContext("/upload", new EnhancedUploadHandler(server, logger, world, plugin));
             server.createContext("/deleteFile", new DeleteFileHandler(server, logger, world, plugin, worker));
             server.createContext("/query", new QueryHandler(logger, world, plugin, worker));
+            
+            // Add ultimate test page
+            server.createContext("/ultimate-test.html", new FileReader(logger, world, plugin, worker, -1));
 
             // On server launch, read through list of current saved files and create routes for those files
             addRoutes(server);
@@ -40,7 +45,8 @@ public class APIManager {
             server.setExecutor(null);
             server.start();
 
-            logger.info("HTTP Server started!");
+            logger.info("HTTP Server started with ULTIMATE BASE128 encoding support!");
+            logger.info("Visit http://localhost:8000/ultimate-test.html to test the new system");
 
         } catch (IOException e) {
             logger.info("Error: " + e.getMessage());
